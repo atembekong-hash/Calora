@@ -95,10 +95,12 @@ overrides:
   # Keep Express on the patched body-parser release for compressed-body handling.
   "express>body-parser": "2.4.0"
   # Fix Express/body-parser query parsing and navigation URL decoding advisories.
-  qs: "6.16.0"
+  qs: "6.16.1"
   "decode-uri-component": "0.5.1"
   # Keep general XML consumers on the patched xmldom release.
   "@xmldom/xmldom": "0.9.12"
+  # Keep Expo Metro on the patched Terser v5 release.
+  terser: "5.51.4"
   # Expo SDK 54's @expo/plist 0.4.9 omits the MIME argument that xmldom 0.9.x requires.
   "@expo/plist>@xmldom/xmldom": "0.8.15"
   # xcode only uses uuid's v4 API; keep its build-time transitive copy patched.
@@ -197,8 +199,17 @@ overrides:
   # drizzle-kit uses esbuild internally on an older version that's vulnerable, this overrides it
   "@esbuild-kit/esm-loader": "npm:tsx@^4.21.0"
   esbuild: "0.28.1"
+  # Patch vulnerable transitive Expo CLI dependencies at compatible release points.
+  "cross-spawn@>=7.0.0 <7.1.0": "7.1.0"
+  # Current tar advisories require 8.0.0+; the deployment runtime is Node 22.
+  "tar@>=7.0.0 <8.0.0": "8.0.5"
+  "ws@>=6.0.0 <6.2.7": "6.2.7"
+  "ws@>=7.0.0 <7.5.14": "7.5.14"
+  "ws@>=8.0.0 <8.23.0": "8.23.1"
 
 patchedDependencies:
+  # Expo CLI 54 expects tar's v7 stream API; adapt it for the required tar 8 security fix.
+  "@expo/cli@54.0.27": patches/@expo__cli@54.0.27.patch
   picomatch@2.3.2: patches/picomatch@2.3.2.patch
   picomatch@3.0.2: patches/picomatch@3.0.2.patch
   picomatch@4.0.5: patches/picomatch@4.0.5.patch
