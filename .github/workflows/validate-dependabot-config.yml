@@ -1,0 +1,62 @@
+name: Validate dependency configuration
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-dependency-configuration:
+    name: Validate dependency configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      - name: Validate pnpm minimumReleaseAgeExclude type
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const lines = fs.readFileSync('pnpm-workspace.yaml', 'utf8').split(/\r?\n/);
+          const declarations = lines.filter((line) => /^minimumReleaseAgeExclude:/.test(line));
+          const expected = /^minimumReleaseAgeExclude:\s*\[\s*\]\s*(?:#.*)?$/;
+
+          if (declarations.length !== 1 || !expected.test(declarations[0])) {
+            console.error(
+              'Expected exactly one explicit `minimumReleaseAgeExclude: []` declaration in pnpm-workspace.yaml. ' +
+              'The field must not be blank/null; update this guard if an exception list is deliberately introduced.'
+            );
+            process.exit(1);
+          }
+          NODE
+
+      - name: Validate Dependabot configuration when present
+        shell: bash
+        run: |
+          yml=.github/dependabot.yml
+          yaml=.github/dependabot.yaml
+
+          if [[ -f "$yml" && -f "$yaml" ]]; then
+            echo '::error::Keep only one Dependabot configuration file: .github/dependabot.yml or .github/dependabot.yaml.'
+            exit 1
+          fi
+
+          if [[ -f "$yml" ]]; then
+            config="$yml"
+          elif [[ -f "$yaml" ]]; then
+            config="$yaml"
+          else
+            echo '::notice::No Dependabot YAML file exists yet; schema validation is skipped until one is added.'
+            exit 0
+          fi
+
+          npx --yes @bugron/validate-dependabot-yaml@0.3.3 "$config"
